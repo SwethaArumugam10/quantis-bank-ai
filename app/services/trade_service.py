@@ -79,4 +79,12 @@ class TradeService:
             trade.trade_ref, body.decision.value, approver.username, body.comment,
         )
         return trade
-    
+
+    def apply_verification(self, trade_id: uuid.UUID, new_status: str) -> Trade:
+        trade = self.get(trade_id)
+        if trade.status != "PENDING_VERIFICATION":
+            raise ConflictError(f"Trade in status {trade.status} is not awaiting verification")
+        trade.status = new_status
+        self.db.commit()
+        logger.info("trade verified ref=%s status=%s", trade.trade_ref, new_status)
+        return trade

@@ -1,0 +1,7 @@
+Failed Settlement Procedure
+
+A settlement is considered failed if confirmation of funds movement has not been received by the 16:00 UTC cutoff on the settlement date. The trade must be flagged with status EXCEPTION.
+
+Operations must contact the counterparty within 2 hours of identifying a failed settlement and record the contact in the exception log.
+
+If a settlement remains unresolved for more than 2 business days, it must be escalated to the Head of Operations. Any interest or compensation claims must be calculated from the original settlement date.

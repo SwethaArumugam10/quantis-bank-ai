@@ -1,0 +1,3 @@
+Settlement risk is the risk that one party delivers or pays its obligation while the counterparty fails to perform.
+FX settlement risk can be reduced through payment-versus-payment arrangements and controlled settlement windows.
+Exceptions should be escalated to operations and the appropriate risk function immediately.

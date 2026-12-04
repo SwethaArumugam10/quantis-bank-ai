@@ -1,0 +1,3 @@
+A maker creates or submits a trade but cannot approve their own submission.
+A checker independently verifies the trade, counterparty, notional, price, currency, and dates.
+Approved trades move through the appropriate settlement workflow; rejected trades require correction.

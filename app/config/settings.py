@@ -11,4 +11,16 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 30
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+
+    aws_region: str = "us-east-1"
+    aws_profile: str = ""     # empty in AWS: the task role is used
+    bedrock_embed_model_id: str = "amazon.titan-embed-text-v2:0"
+    bedrock_llm_model_id: str = "us.amazon.nova-pro-v1:0"
+    embedding_dimensions: int = 1024
+    opensearch_url: str = "http://localhost:9200"
+    opensearch_index: str = "quantis-docs"
+    retrieval_min_score: float = 0.0
+    max_upload_mb: int = 10
+    rag_top_k: int = 5
+    llm_max_tokens: int = 600
 settings = Settings()

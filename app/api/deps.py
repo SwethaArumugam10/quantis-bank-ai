@@ -10,7 +10,40 @@ from app.services.trade_service import TradeService
 from app.utils.errors import ForbiddenError, UnauthorizedError
 from app.utils.security import decode_token
 
+from functools import lru_cache
+from app.rag.answerer import GroundedAnswerer
+from app.rag.embedder import TitanEmbedder
+from app.rag.ingest import IngestionPipeline
+from app.rag.llm import NovaClient
+from app.rag.retriever import Retriever
+from app.rag.vector_store import OpenSearchVectorStore
+from app.services.document_service import DocumentService
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+@lru_cache
+def get_embedder() -> TitanEmbedder:
+    return TitanEmbedder()
+
+@lru_cache
+def get_store() -> OpenSearchVectorStore:
+    return OpenSearchVectorStore()
+
+@lru_cache
+def get_llm() -> NovaClient:
+    return NovaClient()
+
+def get_retriever(embedder=Depends(get_embedder), store=Depends(get_store)) -> Retriever:
+    return Retriever(embedder, store)
+
+def get_answerer(retriever=Depends(get_retriever), llm=Depends(get_llm)) -> GroundedAnswerer:
+    return GroundedAnswerer(retriever, llm)
+
+def get_document_service(
+    db: Session = Depends(get_db), embedder=Depends(get_embedder), store=Depends(get_store)
+) -> DocumentService:
+    return DocumentService(db, IngestionPipeline(embedder, store), store)
+
+
 
 def get_trade_service(db: Session = Depends(get_db)) -> TradeService:
     return TradeService(db)

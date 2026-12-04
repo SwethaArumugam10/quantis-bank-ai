@@ -1,0 +1,7 @@
+Fixed Income Trade Policy
+
+Government bond trades settle T+1. Corporate bond trades settle T+2.
+
+Trades may only be booked with counterparties on the approved counterparty list. A trade with an unapproved counterparty must be rejected and reported to Compliance.
+
+If the traded price deviates by more than 2 percent from the reference price at the time of booking, the trade must be flagged for manual review before verification.

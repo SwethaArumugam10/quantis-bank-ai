@@ -11,3 +11,7 @@ httpx
 pyjwt
 bcrypt
 python-multipart
+boto3
+opensearch-py
+pypdf
+langgraph

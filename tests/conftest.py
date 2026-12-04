@@ -1,4 +1,5 @@
 import pytest
+import app.models.document  # noqa: F401
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker

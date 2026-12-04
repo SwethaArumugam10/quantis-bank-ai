@@ -9,6 +9,7 @@ from app.api.v1 import trades, auth, users
 
 setup_logging()
 logger = logging.getLogger(__name__)
+from app.api.v1 import trades, auth, users, documents, rag
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,3 +34,6 @@ async def app_error_handler(request: Request, exc: AppError):
         content={"error": {"code": exc.code, "message": exc.message}},
         headers=headers,
     )
+
+app.include_router(documents.router)
+app.include_router(rag.router)

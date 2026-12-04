@@ -1,0 +1,7 @@
+FX Spot Settlement Policy
+
+Standard settlement for FX spot trades is T+2, meaning two business days after the trade date. The exception is USD/CAD, which settles T+1.
+
+A settlement date must be a business day in both currencies of the pair. If either currency has a public holiday on the proposed date, the settlement date moves to the next day that is a business day in both.
+
+Any FX spot trade with a notional above USD 5,000,000 or its equivalent requires approval by a user holding the approver role before it can proceed to settlement. The person who booked the trade cannot approve it.

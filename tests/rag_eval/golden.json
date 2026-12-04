@@ -1,0 +1,15 @@
+{
+  "in_scope": [
+    {"q": "What is the settlement cycle for USD/CAD?", "expected_doc": "fx_policy__spot_settlement"},
+    {"q": "Who must approve a large FX spot trade?", "expected_doc": "fx_policy__spot_settlement"},
+    {"q": "How long do we have to contact the counterparty after a failed settlement?", "expected_doc": "settlement_procedure__failed_settlements"},
+    {"q": "Who do we escalate unresolved settlements to?", "expected_doc": "settlement_procedure__failed_settlements"},
+    {"q": "When do corporate bonds settle?", "expected_doc": "fi_policy__bond_trades"},
+    {"q": "What price deviation triggers manual review of a bond trade?", "expected_doc": "fi_policy__bond_trades"}
+  ],
+  "out_of_scope": [
+    "What is the capital of France?",
+    "Give me a recipe for pancakes",
+    "What is the office dress code?"
+  ]
+}

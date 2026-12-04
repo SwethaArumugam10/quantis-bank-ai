@@ -1,5 +1,5 @@
 from logging.config import fileConfig
-
+import app.models.document  # noqa: F401
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 

@@ -25,3 +25,11 @@ class UnauthorizedError(AppError):
 class ForbiddenError(AppError):
     status_code = 403
     code = "forbidden"
+
+class ExternalServiceError(AppError):
+    status_code = 502
+    code = "external_service_error"
+
+class PayloadTooLargeError(AppError):
+    status_code = 413
+    code = "payload_too_large"

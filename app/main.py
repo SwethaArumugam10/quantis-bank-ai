@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from app.config.settings import settings
 from app.utils.logging import setup_logging
 from app.utils.errors import AppError
-from app.api.v1 import trades
+from app.api.v1 import trades, auth, users
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -18,14 +18,18 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(trades.router)
-
-@app.exception_handler(AppError)
-async def app_error_handler(request: Request, exc: AppError):
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"error": {"code": exc.code, "message": exc.message}},
-    )
+app.include_router(auth.router)
+app.include_router(users.router)
 
 @app.get("/health")
 def health():
     return {"status": "ok", "env": settings.environment}
+
+@app.exception_handler(AppError)
+async def app_error_handler(request: Request, exc: AppError):
+    headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": exc.message}},
+        headers=headers,
+    )

@@ -8,7 +8,7 @@ from alembic import context
 from app.config.settings import settings
 from app.db.base import Base
 import app.models.trade  # noqa: F401  (registers the model on Base.metadata)
-
+import app.models.user  # noqa: F401
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config

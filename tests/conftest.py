@@ -7,6 +7,26 @@ from app.config.settings import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.models import trade as _trade  # noqa: F401
+from app.models.user import User
+
+from app.utils.security import create_access_token, hash_password
+
+@pytest.fixture
+def db_session():
+    db = TestingSession()
+    yield db
+    db.close()
+
+@pytest.fixture
+def auth_headers(db_session):
+    def make(username: str, role: str) -> dict:
+        db_session.add(User(
+            username=username, full_name=username.title(),
+            hashed_password=hash_password("Passw0rd!"), role=role,
+        ))
+        db_session.commit()
+        return {"Authorization": f"Bearer {create_access_token(username, role)}"}
+    return make
 
 engine = create_engine(settings.test_database_url)
 TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -25,6 +45,7 @@ def client():
             yield db
         finally:
             db.close()
+
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()

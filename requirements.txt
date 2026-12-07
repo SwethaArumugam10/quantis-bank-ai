@@ -16,3 +16,6 @@ opensearch-py
 pypdf
 langgraph
 mcp<2
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
+prometheus-client

@@ -1,0 +1,77 @@
+name: quantis-stack
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  image: quantis-bank-ai:dev
+  env_file: ../.env              # JWT secret, MCP token and so on
+  environment:                   # these override .env, because "localhost" means the container itself
+    DATABASE_URL: postgresql+psycopg2://quantis_user:quantis_dev_pw@postgres:5432/quantis
+    OPENSEARCH_URL: http://opensearch:9200
+    MCP_TRADE_URL: ""            # empty = stdio MCP inside the container
+  volumes:
+    - ~/.aws:/home/app/.aws:ro   # local dev only. In AWS the task role replaces this.
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: quantis_user
+      POSTGRES_PASSWORD: quantis_dev_pw
+      POSTGRES_DB: quantis
+    ports:
+      - "5433:5432"              # 5433 so it doesn't clash with your local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quantis_user -d quantis"]
+      interval: 5s
+      retries: 10
+
+  opensearch:
+    image: opensearchproject/opensearch:2.17.1
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - osdata:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      retries: 12
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *app
+    ports:
+      - "8001:8000"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      opensearch: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 6
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "worker.main"]
+    stop_grace_period: 60s       # lets the current job finish after SIGTERM
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      opensearch: {condition: service_healthy}
+
+volumes:
+  pgdata:
+  osdata:

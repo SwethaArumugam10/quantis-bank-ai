@@ -12,7 +12,7 @@ from app.utils.errors import ForbiddenError, UnauthorizedError
 from app.utils.security import decode_token
 
 from functools import lru_cache
-from app.agents.factory import make_gateways, make_investigator
+from app.agents.factory import make_gate, make_gateways, make_investigator
 from app.rag.answerer import GroundedAnswerer
 from app.rag.embedder import TitanEmbedder
 from app.rag.ingest import IngestionPipeline
@@ -59,7 +59,10 @@ def get_workflow_service(
         db, Retriever(embedder, store), llm, payments, settlements,
         investigator=make_investigator(db, llm),
     ).build()
-    return WorkflowService(db, graph)
+    return WorkflowService(db, graph, gate=make_gate(db))
+
+def get_approval_gate(db: Session = Depends(get_db)):
+    return make_gate(db)
 
 def get_exception_service(db: Session = Depends(get_db)) -> ExceptionService:
     return ExceptionService(db)

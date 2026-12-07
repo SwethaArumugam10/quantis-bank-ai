@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    use_approval_graph: bool = False
 
 
     aws_region: str = "us-east-1"
@@ -36,4 +37,10 @@ class Settings(BaseSettings):
     worker_batch_size: int = Field(default=10, ge=1)
     worker_max_attempts: int = Field(default=5, ge=1)
     worker_settlement_poll_seconds: int = Field(default=120, ge=1)
+
+    @property
+    def checkpoint_dsn(self) -> str:
+        return self.database_url.replace("+psycopg2", "", 1)
+
+
 settings = Settings()

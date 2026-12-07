@@ -57,6 +57,24 @@ class TradeService:
         for approval in pending:
             approval.status = "WITHDRAWN"
 
+    def validate_approval_actor(self, trade: Trade, approver: User) -> None:
+        if trade.created_by == approver.username:
+            AuditService.record(
+                self.db,
+                "approval.denied_maker_checker",
+                "trade",
+                str(trade.id),
+                actor=approver.username,
+                details={"reason": "maker_checker_violation"},
+            )
+            self.db.commit()
+            logger.warning(
+                "maker-checker violation ref=%s user=%s",
+                trade.trade_ref,
+                approver.username,
+            )
+            raise ForbiddenError("The person who created a trade cannot approve it")
+
     def create(self, data: TradeCreate, user: str = "system") -> Trade:
         ref = f"TRD-{datetime.now(timezone.utc):%Y%m%d}-{uuid.uuid4().hex[:8].upper()}"
         trade = Trade(
@@ -216,22 +234,7 @@ class TradeService:
                 f"Trade in status {trade.status} is not awaiting approval"
             )
 
-        if trade.created_by == approver.username:
-            AuditService.record(
-                self.db,
-                "approval.denied_maker_checker",
-                "trade",
-                str(trade.id),
-                actor=approver.username,
-                details={"reason": "maker_checker_violation"},
-            )
-            self.db.commit()
-            logger.warning(
-                "maker-checker violation ref=%s user=%s",
-                trade.trade_ref,
-                approver.username,
-            )
-            raise ForbiddenError("The person who created a trade cannot approve it")
+        self.validate_approval_actor(trade, approver)
 
         approval = self.db.scalar(
             select(Approval).where(

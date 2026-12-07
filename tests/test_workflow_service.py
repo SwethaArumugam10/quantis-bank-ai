@@ -95,3 +95,55 @@ def test_worker_settlement_poll_does_not_create_run_audit(db_session):
         )
     )
     assert event is None
+
+
+def test_awaiting_approval_starts_configured_gate(db_session):
+    trade = _add_trade(db_session)
+
+    class AwaitingApprovalGraph:
+        def invoke(self, state):
+            return {
+                "outcome": "AWAITING_APPROVAL",
+                "trade_status": "PENDING_APPROVAL",
+                "checks": [],
+            }
+
+    class RecordingGate:
+        def __init__(self):
+            self.started = []
+
+        def start(self, trade_id):
+            self.started.append(trade_id)
+
+    gate = RecordingGate()
+    result = WorkflowService(db_session, AwaitingApprovalGraph(), gate=gate).run(
+        trade.id,
+        "olga",
+    )
+
+    assert result.outcome == "AWAITING_APPROVAL"
+    assert gate.started == [trade.id]
+
+
+def test_approval_gate_failure_does_not_fail_workflow_run(db_session, caplog):
+    trade = _add_trade(db_session)
+
+    class AwaitingApprovalGraph:
+        def invoke(self, state):
+            return {
+                "outcome": "AWAITING_APPROVAL",
+                "trade_status": "PENDING_APPROVAL",
+                "checks": [],
+            }
+
+    class FailingGate:
+        def start(self, trade_id):
+            raise RuntimeError("checkpoint unavailable")
+
+    result = WorkflowService(db_session, AwaitingApprovalGraph(), gate=FailingGate()).run(
+        trade.id,
+        "olga",
+    )
+
+    assert result.outcome == "AWAITING_APPROVAL"
+    assert "approval gate start failed" in caplog.text

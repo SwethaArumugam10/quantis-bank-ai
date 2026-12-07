@@ -1,6 +1,8 @@
 import uuid
 from fastapi import APIRouter, Depends, Query
-from app.api.deps import get_current_user, get_trade_service, require_roles
+from app.api.deps import (
+    get_approval_gate, get_current_user, get_trade_service, require_roles,
+)
 from app.models.schemas import (
     DecisionRequest, TradeCreate, TradeRead, TradeStatus, TradeUpdate,
 )
@@ -52,6 +54,11 @@ def decide_trade(
     trade_id: uuid.UUID,
     body: DecisionRequest,
     svc: TradeService = Depends(get_trade_service),
+    gate=Depends(get_approval_gate),
     user: User = Depends(require_roles("approver")),
 ):
+    if gate:
+        trade = gate.resume(trade_id, body, user)
+        if trade:
+            return trade
     return svc.decide(trade_id, body, user)

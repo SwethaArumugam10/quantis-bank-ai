@@ -57,6 +57,16 @@ def _validated_details(
             if not isinstance(value, str) or not _SHA256.fullmatch(value):
                 raise ValueError("Audit SHA-256 must be a 64-character hexadecimal digest")
             safe_details[key] = value
+        elif key == "thread_id":
+            if not isinstance(value, str):
+                raise ValueError("Audit thread IDs must be namespaced UUIDs")
+            namespace, separator, identifier = value.partition(":")
+            if not separator or not _STAGE_CODE.fullmatch(namespace):
+                raise ValueError("Audit thread IDs must be namespaced UUIDs")
+            try:
+                safe_details[key] = f"{namespace}:{uuid.UUID(identifier)}"
+            except ValueError as exc:
+                raise ValueError("Audit thread IDs must be namespaced UUIDs") from exc
         elif _ID_KEY.fullmatch(key):
             if not isinstance(value, (str, uuid.UUID)):
                 raise ValueError("Audit IDs must be UUIDs")

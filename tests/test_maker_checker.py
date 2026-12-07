@@ -1,6 +1,8 @@
 import uuid
 from sqlalchemy import select
 
+from app.api.deps import get_approval_gate, get_trade_service
+from app.main import app
 from app.models.audit import AuditEvent
 from app.models.operations import Approval
 from app.models.trade import Trade
@@ -37,6 +39,31 @@ def test_approver_can_approve_someone_elses_trade(client, db_session, auth_heade
         "approval_id": str(approval.id),
         "status": "APPROVED",
     }
+
+def test_decision_resumes_paused_approval_gate(client, db_session, auth_headers):
+    maker = auth_headers("tina", "trader")
+    approver = auth_headers("alex", "approver")
+    trade_id = _pending_trade(client, db_session, maker)
+    trade = db_session.get(Trade, uuid.UUID(trade_id))
+    calls = []
+
+    class Gate:
+        def resume(self, requested_trade_id, body, user):
+            calls.append((requested_trade_id, body.decision, user.username))
+            return trade
+
+    class Service:
+        def decide(self, *args):
+            raise AssertionError("status-driven decision should not run after gate resume")
+
+    app.dependency_overrides[get_approval_gate] = lambda: Gate()
+    app.dependency_overrides[get_trade_service] = lambda: Service()
+    response = client.post(
+        f"/api/v1/trades/{trade_id}/decision", json=APPROVE, headers=approver
+    )
+
+    assert response.status_code == 200
+    assert calls == [(uuid.UUID(trade_id), "APPROVE", "alex")]
 
 def test_maker_cannot_approve_own_trade(client, db_session, auth_headers):
     maker = auth_headers("tina", "trader")

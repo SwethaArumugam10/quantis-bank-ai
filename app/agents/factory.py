@@ -16,7 +16,11 @@ from app.services.investigation_service import InvestigationService
 from app.services.payment_service import PaymentService
 from app.services.settlement_service import SettlementService
 from app.services.workflow_service import WorkflowService
+from app.agents.approval_gate import ApprovalGate
+from app.agents.checkpointing import get_checkpointer
 
+def make_gate(db):
+    return ApprovalGate(db, get_checkpointer()) if settings.use_approval_graph else None
 
 def make_gateways(db: Session) -> tuple[PaymentGateway, SettlementGateway]:
     if settings.use_mcp:
@@ -49,5 +53,6 @@ def build_workflow(db: Session):
     ).build()
 
 
+
 def build_workflow_service(db: Session) -> WorkflowService:
-    return WorkflowService(db, build_workflow(db))
+    return WorkflowService(db, build_workflow(db), gate=make_gate(db))

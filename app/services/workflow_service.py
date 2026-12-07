@@ -22,11 +22,13 @@ class WorkflowService:
         db: Session,
         graph,
         locks: RunLockService | None = None,
+        gate=None,
     ):
         self.db = db
         self.trades = TradeService(db)
         self.graph = graph
         self.locks = locks or RunLockService(sessionmaker(bind=db.get_bind()))
+        self.gate = gate
 
     def run(self, trade_id: uuid.UUID, user: str) -> WorkflowResult:
         self.trades.get(trade_id)
@@ -62,6 +64,16 @@ class WorkflowService:
                     details={"status": outcome} if outcome is not None else None,
                 )
                 self.db.commit()
+            if outcome == "AWAITING_APPROVAL" and self.gate:
+                try:
+                    self.gate.start(trade_id)
+                except Exception:
+                    self.db.rollback()
+                    logger.warning(
+                        "approval gate start failed trade=%s",
+                        trade_id,
+                        exc_info=True,
+                    )
         except Exception:
             self.db.rollback()
             raise

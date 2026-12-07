@@ -1,11 +1,13 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from app.config.settings import settings
 from app.utils.correlation import CorrelationIdMiddleware
 from app.utils.logging import setup_logging
 from app.utils.errors import AppError
+from app.utils.metrics import MetricsMiddleware
 from app.api.v1 import auth, documents, governance, operations, rag, trades, users
 
 setup_logging()
@@ -18,7 +20,13 @@ async def lifespan(app: FastAPI):
     logger.info("Quantis Bank AI shutting down")
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app.add_middleware(MetricsMiddleware)
 app.add_middleware(CorrelationIdMiddleware)
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
 app.include_router(trades.router)
 app.include_router(governance.router)
 app.include_router(auth.router)

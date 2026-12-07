@@ -1,6 +1,11 @@
+import hashlib
+
 import pytest
+from sqlalchemy import select
+
 from app.api.deps import get_embedder, get_llm, get_store
 from app.main import app
+from app.models.audit import AuditEvent
 from app.rag.answerer import build_prompt
 from app.rag.vector_store import SearchHit
 
@@ -48,12 +53,37 @@ def _upload(client, headers, name="p.txt", content=b"Settlement is T+2 for FX sp
         headers=headers,
     )
 
-def test_ops_can_upload(client, rag, auth_headers):
+def test_ops_can_upload(client, db_session, rag, auth_headers):
     store, _ = rag
     r = _upload(client, auth_headers("olga", "ops"))
     assert r.status_code == 201
     assert r.json()["doc_id"] == "fx_policy__spot-policy"
     assert r.json()["chunk_count"] >= 1 and store.added
+    event = db_session.scalar(
+        select(AuditEvent).where(AuditEvent.action == "document.uploaded")
+    )
+    assert event.actor == "olga"
+    assert event.details == {
+        "sha256": hashlib.sha256(b"Settlement is T+2 for FX spot trades.").hexdigest()
+    }
+
+
+def test_admin_delete_records_actor(client, db_session, rag, auth_headers):
+    _upload(client, auth_headers("olga", "ops"))
+    doc_id = "fx_policy__spot-policy"
+
+    response = client.delete(
+        f"/api/v1/documents/{doc_id}",
+        headers=auth_headers("admin", "admin"),
+    )
+    event = db_session.scalar(
+        select(AuditEvent).where(AuditEvent.action == "document.deleted")
+    )
+
+    assert response.status_code == 204
+    assert event.actor == "admin"
+    assert event.entity_id == doc_id
+    assert event.details is None
 
 def test_trader_cannot_upload(client, rag, auth_headers):
     assert _upload(client, auth_headers("tina", "trader")).status_code == 403

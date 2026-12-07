@@ -27,7 +27,11 @@ def list_documents(
 ):
     return svc.list(limit, offset)
 
-@router.delete("/{doc_id}", status_code=204, dependencies=[Depends(require_roles("admin"))])
-def delete_document(doc_id: str, svc: DocumentService = Depends(get_document_service)):
-    svc.delete(doc_id)
+@router.delete("/{doc_id}", status_code=204)
+def delete_document(
+    doc_id: str,
+    svc: DocumentService = Depends(get_document_service),
+    user: User = Depends(require_roles("admin")),
+):
+    svc.delete(doc_id, user.username)
     return Response(status_code=204)

@@ -9,6 +9,7 @@ from app.models.rag_schemas import DocType
 from app.rag.extract import extract_text
 from app.rag.ingest import IngestionPipeline
 from app.rag.vector_store import VectorStore
+from app.services.audit_service import AuditService
 from app.utils.errors import BusinessRuleError, NotFoundError, PayloadTooLargeError
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,14 @@ class DocumentService:
                 doc_id=doc_id, title=title, doc_type=doc_type.value, filename=filename,
                 content_sha256=sha, chunk_count=chunk_count, uploaded_by=user,
             ))
+        AuditService.record(
+            self.db,
+            "document.uploaded",
+            "document",
+            doc_id,
+            actor=user,
+            details={"sha256": sha},
+        )
         self.db.commit()
         logger.info("document uploaded doc_id=%s chunks=%d by=%s sha=%s", doc_id, chunk_count, user, sha[:12])
         return doc
@@ -51,11 +60,18 @@ class DocumentService:
     def list(self, limit: int, offset: int) -> list[Document]:
         return self.repo.list(limit, offset)
 
-    def delete(self, doc_id: str) -> None:
+    def delete(self, doc_id: str, user: str = "system") -> None:
         doc = self.repo.get_by_doc_id(doc_id)
         if not doc:
             raise NotFoundError(f"Document {doc_id} not found")
         self.store.delete_document(doc_id)
         self.db.delete(doc)
+        AuditService.record(
+            self.db,
+            "document.deleted",
+            "document",
+            doc_id,
+            actor=user,
+        )
         self.db.commit()
         logger.info("document deleted doc_id=%s", doc_id)

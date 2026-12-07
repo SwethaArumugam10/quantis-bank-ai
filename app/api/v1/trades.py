@@ -30,15 +30,22 @@ def list_trades(
 def get_trade(trade_id: uuid.UUID, svc: TradeService = Depends(get_trade_service)):
     return svc.get(trade_id)
 
-@router.patch("/{trade_id}", response_model=TradeRead,
-              dependencies=[Depends(require_roles("trader", "ops", "admin"))])
-def update_trade(trade_id: uuid.UUID, body: TradeUpdate, svc: TradeService = Depends(get_trade_service)):
-    return svc.update(trade_id, body)
+@router.patch("/{trade_id}", response_model=TradeRead)
+def update_trade(
+    trade_id: uuid.UUID,
+    body: TradeUpdate,
+    svc: TradeService = Depends(get_trade_service),
+    user: User = Depends(require_roles("trader", "ops", "admin")),
+):
+    return svc.update(trade_id, body, user.username)
 
-@router.post("/{trade_id}/cancel", response_model=TradeRead,
-             dependencies=[Depends(require_roles("ops", "admin"))])
-def cancel_trade(trade_id: uuid.UUID, svc: TradeService = Depends(get_trade_service)):
-    return svc.cancel(trade_id)
+@router.post("/{trade_id}/cancel", response_model=TradeRead)
+def cancel_trade(
+    trade_id: uuid.UUID,
+    svc: TradeService = Depends(get_trade_service),
+    user: User = Depends(require_roles("ops", "admin")),
+):
+    return svc.cancel(trade_id, user.username)
 
 @router.post("/{trade_id}/decision", response_model=TradeRead)
 def decide_trade(

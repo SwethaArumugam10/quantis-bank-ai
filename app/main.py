@@ -3,13 +3,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from app.config.settings import settings
+from app.utils.correlation import CorrelationIdMiddleware
 from app.utils.logging import setup_logging
 from app.utils.errors import AppError
-from app.api.v1 import trades, auth, users
+from app.api.v1 import auth, documents, governance, operations, rag, trades, users
 
 setup_logging()
 logger = logging.getLogger(__name__)
-from app.api.v1 import trades, auth, users, documents, rag
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,7 +18,9 @@ async def lifespan(app: FastAPI):
     logger.info("Quantis Bank AI shutting down")
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app.add_middleware(CorrelationIdMiddleware)
 app.include_router(trades.router)
+app.include_router(governance.router)
 app.include_router(auth.router)
 app.include_router(users.router)
 
@@ -35,5 +37,16 @@ async def app_error_handler(request: Request, exc: AppError):
         headers=headers,
     )
 
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    logger.exception("unhandled error path=%s", request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"error": {"code": "internal_error", "message": "Internal server error"}},
+    )
+
+
 app.include_router(documents.router)
 app.include_router(rag.router)
+app.include_router(operations.router)

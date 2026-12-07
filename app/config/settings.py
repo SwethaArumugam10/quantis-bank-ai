@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -23,4 +24,16 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
     rag_top_k: int = 5
     llm_max_tokens: int = 600
+    use_mcp: bool = False
+    mcp_timeout_seconds: int = 30
+    mcp_retry_attempts: int = Field(default=3, ge=1)
+    mcp_trade_url: str = ""  # empty = use stdio
+    mcp_trade_token: str = ""
+    investigator_enabled: bool = False
+    investigator_max_steps: int = 4
+    run_lock_ttl_seconds: int = Field(default=180, ge=1)
+    worker_poll_seconds: int = Field(default=15, ge=1)
+    worker_batch_size: int = Field(default=10, ge=1)
+    worker_max_attempts: int = Field(default=5, ge=1)
+    worker_settlement_poll_seconds: int = Field(default=120, ge=1)
 settings = Settings()

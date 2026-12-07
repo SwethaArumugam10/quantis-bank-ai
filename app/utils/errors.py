@@ -14,6 +14,10 @@ class ConflictError(AppError):
     status_code = 409
     code = "conflict"
 
+class RunInProgressError(AppError):
+    status_code = 409
+    code = "run_in_progress"
+
 class BusinessRuleError(AppError):
     status_code = 422
     code = "business_rule_violation"

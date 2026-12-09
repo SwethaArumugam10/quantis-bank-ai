@@ -4,6 +4,10 @@ from dataclasses import dataclass, field
 from opensearchpy import OpenSearch, OpenSearchException, helpers
 from app.config.settings import settings
 from app.utils.errors import ExternalServiceError
+import boto3
+from opensearchpy import (
+    AWSV4SignerAuth, OpenSearch, OpenSearchException, RequestsHttpConnection, helpers,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -57,11 +61,14 @@ def _index_body() -> dict:
     }
 
 class OpenSearchVectorStore(VectorStore):
+    # def __init__(self, client: OpenSearch | None = None, index: str | None = None):
+    #   self.client = client or make_opensearch_client(
+    #         hosts=[settings.opensearch_url], timeout=30, max_retries=3, retry_on_timeout=True
+    #     )
+
     def __init__(self, client: OpenSearch | None = None, index: str | None = None):
         self.index = index or settings.opensearch_index
-        self.client = client or OpenSearch(
-            hosts=[settings.opensearch_url], timeout=30, max_retries=3, retry_on_timeout=True
-        )
+        self.client = client or make_opensearch_client()
 
     def ensure_index(self) -> None:
         try:
@@ -118,3 +125,13 @@ class OpenSearchVectorStore(VectorStore):
         except OpenSearchException as exc:
             raise ExternalServiceError("Vector store delete failed") from exc
         return resp.get("deleted", 0)
+
+def make_opensearch_client() -> OpenSearch:
+    common = dict(hosts=[settings.opensearch_url], timeout=30, max_retries=3, retry_on_timeout=True)
+    if settings.opensearch_auth == "sigv4":
+        session = boto3.Session(profile_name=settings.aws_profile or None,
+                                region_name=settings.aws_region)
+        auth = AWSV4SignerAuth(session.get_credentials(), settings.aws_region, "es")
+        return OpenSearch(**common, http_auth=auth, use_ssl=True, verify_certs=True,
+                          connection_class=RequestsHttpConnection)
+    return OpenSearch(**common)

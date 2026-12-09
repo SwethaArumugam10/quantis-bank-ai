@@ -42,5 +42,5 @@ class Settings(BaseSettings):
     def checkpoint_dsn(self) -> str:
         return self.database_url.replace("+psycopg2", "", 1)
 
-
+    opensearch_auth: str = "none"      # "none" locally, "sigv4" on AWS
 settings = Settings()

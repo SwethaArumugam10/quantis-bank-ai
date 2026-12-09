@@ -100,5 +100,3 @@ class Decision(str, Enum):
 class DecisionRequest(BaseModel):
     decision: Decision
     comment: str | None = Field(default=None, max_length=500)
-
-PAYMENT_VALIDATED = "PAYMENT_VALIDATED"

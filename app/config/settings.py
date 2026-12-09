@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     worker_batch_size: int = Field(default=10, ge=1)
     worker_max_attempts: int = Field(default=5, ge=1)
     worker_settlement_poll_seconds: int = Field(default=120, ge=1)
-
+    cors_origins: str = "http://localhost:5173"
     @property
     def checkpoint_dsn(self) -> str:
         return self.database_url.replace("+psycopg2", "", 1)

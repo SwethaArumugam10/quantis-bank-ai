@@ -97,3 +97,10 @@ def test_cancel_twice_conflicts(client, db_session, auth_headers):
     )
     assert event.actor == "olga"
     assert client.post(f"/api/v1/trades/{trade_id}/cancel", headers=ops).status_code == 409
+
+
+def test_every_status_the_workflow_uses_can_be_listed():
+    from app.models.schemas import TradeStatus
+    from app.services.trade_service import TRANSITIONS
+    used = set(TRANSITIONS) | {s for targets in TRANSITIONS.values() for s in targets}
+    assert used <= {s.value for s in TradeStatus}

@@ -9,6 +9,8 @@ from app.utils.logging import setup_logging
 from app.utils.errors import AppError
 from app.utils.metrics import MetricsMiddleware
 from app.api.v1 import auth, documents, governance, operations, rag, trades, users
+from fastapi.middleware.cors import CORSMiddleware
+
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -22,7 +24,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.add_middleware(MetricsMiddleware)
 app.add_middleware(CorrelationIdMiddleware)
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    allow_methods=["*"],
+    allow_headers=["Authorization", "Content-Type", "X-Correlation-ID"],
+    expose_headers=["X-Correlation-ID"],
+)
 @app.get("/metrics", include_in_schema=False)
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

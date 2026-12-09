@@ -19,6 +19,16 @@ class TradeStatus(str, Enum):
     EXCEPTION = "EXCEPTION"
     CANCELLED = "CANCELLED"
 
+class TradeStatus(str, Enum):
+    PENDING_VERIFICATION = "PENDING_VERIFICATION"
+    VERIFIED = "VERIFIED"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    SETTLED = "SETTLED"
+    EXCEPTION = "EXCEPTION"
+    CANCELLED = "CANCELLED"
+    PAYMENT_VALIDATED = "PAYMENT_VALIDATED"
 class TradeCreate(BaseModel):
     trade_type: TradeType
     counterparty: str = Field(min_length=2, max_length=120)

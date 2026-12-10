@@ -20,3 +20,22 @@ export interface WorkflowResult {
   trade_id: string; outcome: string | null; trade_status: string | null; exception_id: string | null;
   events: string[]; issues: { name: string; status: string; detail: string }[]; explanation: string | null;
 }
+
+
+export interface Approval {
+  id: string; trade_id: string; requested_by: string; status: string;
+  decided_by: string | null; decision_comment: string | null;
+  requested_at: string; decided_at: string | null;
+}
+export interface ExceptionTicket {
+  id: string; trade_id: string; stage: string; category: string; severity: string;
+  detail: string; suggested_action: string; explanation: string | null; status: string;
+  created_at: string; resolved_at: string | null; resolved_by: string | null;
+  resolution_action: string | null; resolution_note: string | null;
+}
+export interface DocumentRow {
+  id: string; doc_id: string; title: string; doc_type: string; filename: string;
+  chunk_count: number; uploaded_by: string; updated_at: string;
+}
+export interface Citation { n: number; doc_id: string; title: string; chunk_index: number; score: number; snippet: string }
+export interface AskResponse { answer: string; grounded: boolean; citations: Citation[] }

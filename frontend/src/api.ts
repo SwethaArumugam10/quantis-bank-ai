@@ -59,6 +59,8 @@ export const api = {
       method: "POST",
       body: new URLSearchParams({ username, password }),   // OAuth2 form, not JSON
     }),
+         upload: <T>(p: string, form: FormData) => request<T>(p, { method: "POST", body: form }),
+
 };
 
 /** Returns null instead of throwing for "not found" or "not allowed". */
@@ -70,3 +72,4 @@ export async function optional<T>(p: Promise<T>): Promise<T | null> {
     throw e;
   }
 }
+
